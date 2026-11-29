@@ -22,12 +22,12 @@ This repository is a fork of [tom-barone/proton-drive-photos-export](https://git
 ## Features
 
 - Already downloaded files are skipped if you stop the app and restart it later, as long as you save to the same folder. The folder is remembered between launches.
-- Files are named `YYYYMMDD_HHMMSS_<original name>`, using the capture time in UTC.
+- Files are saved under their original name: this fork removes the `YYYYMMDD_HHMMSS_` timestamp prefix that the original repository adds (see `proton-photos-export-desactiver-prefixe.patch`).
 - Supports TOTP Two Factor Authentication (2FA).
 
 ## Install
 
-Downloads are on the [releases page](https://github.com/tom-barone/proton-drive-photos-export/releases).
+Downloads are on the [releases page of this fork](https://github.com/dylem29/proton-drive-photos-export/releases).
 
 The macOS / Windows binaries aren't signed, so you may need to bypass some security settings to run them.
 
