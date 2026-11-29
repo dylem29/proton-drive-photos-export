@@ -11,6 +11,14 @@ This is not an official Proton product, and is not affiliated with Proton.
 
 As of writing, the only official way to download all your photos from Proton Drive is to manually select them in the web interface and download them. This doesn't work well when you have a lot of photos, so I wrote this tool to automate the process.
 
+## About this fork
+
+This repository is a fork of [tom-barone/proton-drive-photos-export](https://github.com/tom-barone/proton-drive-photos-export).
+
+**Changes compared to the original repository:** the only difference is one added file, `proton-photos-export-desactiver-prefixe.patch`. It is a patch that removes the `YYYYMMDD_HHMMSS_` timestamp prefix from exported photo file names: `core/naming.go` (`photoPath`) keeps the original file name instead of prefixing it with the UTC capture time, and the tests in `core/naming_test.go` and `core/service_test.go` are updated accordingly. No upstream file is modified directly in this fork; the change is provided as a patch file to apply on top of the original code.
+
+**AI attribution:** the changes in this fork, and this documentation, were made by an AI — **Mistral Vibe**, the coding agent built by **Mistral AI** (https://mistral.ai). (The "AI Disclaimer" at the bottom of this README refers to the original upstream code, not to this fork.)
+
 ## Features
 
 - Already downloaded files are skipped if you stop the app and restart it later, as long as you save to the same folder. The folder is remembered between launches.
