@@ -122,13 +122,13 @@ func photosPage(ctx context.Context, st *authState, client *proton.Client, baseU
 func flatten(photos []photo, limit int) []out.Job {
 	var jobs []out.Job
 	for _, p := range photos {
-		jobs = append(jobs, toJob(p.LinkID, p.CaptureTime, p.Size))
+		jobs = append(jobs, toJob(p.LinkID, p.CaptureTime, p.Size, false))
 		for _, r := range p.RelatedPhotos {
 			ct := r.CaptureTime
 			if ct == 0 {
 				ct = p.CaptureTime
 			}
-			jobs = append(jobs, toJob(r.LinkID, ct, r.Size))
+			jobs = append(jobs, toJob(r.LinkID, ct, r.Size, true))
 		}
 	}
 	if limit > 0 && len(jobs) > limit {
@@ -148,8 +148,8 @@ func totalSize(jobs []out.Job) int64 {
 
 // toJob maps a capture time of 0 to the zero time, marking the capture
 // time unknown.
-func toJob(linkID string, captureTime int64, size int64) out.Job {
-	j := out.Job{LinkID: linkID, Size: size}
+func toJob(linkID string, captureTime int64, size int64, related bool) out.Job {
+	j := out.Job{LinkID: linkID, Size: size, Related: related}
 	if captureTime != 0 {
 		j.Taken = time.Unix(captureTime, 0)
 	}

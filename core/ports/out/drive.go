@@ -8,9 +8,10 @@ import (
 
 // Job is one downloadable photo library item.
 type Job struct {
-	LinkID string
-	Taken  time.Time // zero if unknown; core falls back to FileMeta.Created
-	Size   int64     // plaintext size in bytes; 0 when unknown
+	LinkID  string
+	Taken   time.Time // zero if unknown; core falls back to FileMeta.Created
+	Size    int64     // plaintext size in bytes; 0 when unknown
+	Related bool      // true for links from a photo's RelatedPhotos (live photo videos, bursts)
 }
 
 // FileMeta describes a single item without touching its content.

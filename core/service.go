@@ -67,7 +67,13 @@ func (s *Service) Scan(ctx context.Context) (int, int64, error) {
 		return 0, 0, err
 	}
 	s.jobs = jobs
-	return len(jobs), usedBytes, nil
+	photos := 0
+	for _, j := range jobs {
+		if !j.Related {
+			photos++
+		}
+	}
+	return photos, usedBytes, nil
 }
 
 // run holds the state shared by one Download's workers.

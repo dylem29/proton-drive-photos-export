@@ -73,11 +73,14 @@ func TestListPhotosUnauthorized(t *testing.T) {
 
 // Given photos with related links
 // When flatten runs
-// Then the related links appear in the download list
+// Then the related links appear in the download list, flagged as related
 func TestFlattenIncludesRelated(t *testing.T) {
 	jobs := flatten([]photo{{LinkID: "a", RelatedPhotos: []photo{{LinkID: "a-video"}}}}, 0)
 	if len(jobs) != 2 || jobs[1].LinkID != "a-video" {
 		t.Fatalf("got %v, want [a a-video]", jobs)
+	}
+	if jobs[0].Related || !jobs[1].Related {
+		t.Fatalf("got related flags (%v, %v), want (false, true)", jobs[0].Related, jobs[1].Related)
 	}
 }
 

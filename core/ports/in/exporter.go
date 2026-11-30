@@ -12,8 +12,9 @@ type Exporter interface {
 	// FinishSignIn completes login; mailboxPass is empty in
 	// single-password mode.
 	FinishSignIn(ctx context.Context, mailboxPass string) error
-	// Scan lists everything to download; usedBytes is the photo
-	// library's total size, for display only.
+	// Scan lists everything to download; photos counts the top-level
+	// photos (related links excluded) and usedBytes is the total size
+	// of all listed items, for display only.
 	Scan(ctx context.Context) (photos int, usedBytes int64, err error)
 	// Download fetches everything found by Scan into dir. Per-file
 	// failures are counted, never fatal; the returned error is only
