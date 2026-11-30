@@ -147,8 +147,8 @@ func (d *Drive) ListPhotos(ctx context.Context) (jobs []out.Job, usedBytes int64
 	jobs = flatten(photos, 0)
 	usedBytes = totalSize(jobs)
 	if usedBytes == 0 {
-		// The listing carried no sizes: resolve them link by link.
-		usedBytes = d.sumLinkSizes(ctx, jobs)
+		// The listing carried no sizes: estimate from a bounded sample.
+		usedBytes = d.estimateSize(ctx, jobs)
 	}
 	if usedBytes == 0 {
 		// Last resort: the volume total, which also counts trashed
@@ -162,36 +162,62 @@ func (d *Drive) ListPhotos(ctx context.Context) (jobs []out.Job, usedBytes int64
 	return jobs, usedBytes, nil
 }
 
-// sumLinkSizes adds up the active files' sizes behind the jobs, with
-// bounded concurrency. Per-link failures are logged and skipped, never
-// fatal: a partial sum still beats the whole-volume figure.
-func (d *Drive) sumLinkSizes(ctx context.Context, jobs []out.Job) int64 {
-	const concurrency = 8
+// estimateSize samples the jobs' links (evenly spread over the whole list)
+// and extrapolates their total size from the sample. Concurrency is bounded
+// and every call has its own timeout, so a stalled API call can never hang
+// the scan; unresolved links are skipped, never fatal. It returns 0 when no
+// size could be resolved at all, letting the caller fall back to the volume
+// total.
+func (d *Drive) estimateSize(ctx context.Context, jobs []out.Job) int64 {
+	const (
+		sampleSize  = 1000
+		concurrency = 8
+		callTimeout = 15 * time.Second
+	)
+	n := len(jobs)
+	if n == 0 {
+		return 0
+	}
+	if n > sampleSize {
+		step := float64(n) / sampleSize
+		sampled := make([]out.Job, sampleSize)
+		for i := range sampled {
+			sampled[i] = jobs[int(float64(i)*step)]
+		}
+		jobs = sampled
+	}
+
 	sem := make(chan struct{}, concurrency)
 	var wg sync.WaitGroup
 	var mu sync.Mutex
-	var total int64
+	var sum, got int64
 	for _, j := range jobs {
 		sem <- struct{}{}
 		wg.Add(1)
 		go func(linkID string) {
 			defer wg.Done()
 			defer func() { <-sem }()
-			link, err := d.client.GetLink(ctx, d.share.ShareID, linkID)
+			cctx, cancel := context.WithTimeout(ctx, callTimeout)
+			defer cancel()
+			link, err := d.client.GetLink(cctx, d.share.ShareID, linkID)
 			if err != nil {
-				log.Printf("size of %s: %v", linkID, err)
 				return
 			}
 			if link.State != proton.LinkStateActive || link.Type != proton.LinkTypeFile {
 				return
 			}
 			mu.Lock()
-			total += link.Size
+			sum += link.Size
+			got++
 			mu.Unlock()
 		}(j.LinkID)
 	}
 	wg.Wait()
-	return total
+	log.Printf("size estimate: %d/%d sampled links resolved", got, len(jobs))
+	if got == 0 {
+		return 0
+	}
+	return sum * int64(n) / got
 }
 
 func (d *Drive) Stat(ctx context.Context, linkID string) (meta out.FileMeta, err error) {
