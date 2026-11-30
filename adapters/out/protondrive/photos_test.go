@@ -110,3 +110,16 @@ func TestFlattenLimit(t *testing.T) {
 		t.Fatalf("got %d jobs, want 2", len(jobs))
 	}
 }
+
+// Given photos carrying sizes, including a related link
+// When flatten and totalSize run
+// Then each job carries its size and the total sums them
+func TestFlattenCarriesSizes(t *testing.T) {
+	jobs := flatten([]photo{{LinkID: "a", Size: 10, RelatedPhotos: []photo{{LinkID: "a-video", Size: 20}}}}, 0)
+	if len(jobs) != 2 || jobs[0].Size != 10 || jobs[1].Size != 20 {
+		t.Fatalf("got %+v, want sizes [10 20]", jobs)
+	}
+	if got := totalSize(jobs); got != 30 {
+		t.Fatalf("totalSize = %d, want 30", got)
+	}
+}

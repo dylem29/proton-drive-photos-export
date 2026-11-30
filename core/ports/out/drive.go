@@ -10,6 +10,7 @@ import (
 type Job struct {
 	LinkID string
 	Taken  time.Time // zero if unknown; core falls back to FileMeta.Created
+	Size   int64     // plaintext size in bytes; 0 when unknown
 }
 
 // FileMeta describes a single item without touching its content.
@@ -30,7 +31,7 @@ type Drive interface {
 	// mailbox password.
 	FinishSignIn(ctx context.Context, keyPass []byte) error
 	// ListPhotos returns every item in the photo library plus the
-	// library's total size in bytes.
+	// listed items' total size in bytes (the volume total as a fallback).
 	ListPhotos(ctx context.Context) (jobs []Job, usedBytes int64, err error)
 	Stat(ctx context.Context, linkID string) (FileMeta, error)
 	// Fetch writes the item's decrypted content to w.

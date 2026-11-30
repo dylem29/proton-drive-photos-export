@@ -15,7 +15,10 @@ As of writing, the only official way to download all your photos from Proton Dri
 
 This repository is a fork of [tom-barone/proton-drive-photos-export](https://github.com/tom-barone/proton-drive-photos-export).
 
-**Changes compared to the original repository:** the only difference is one added file, `proton-photos-export-desactiver-prefixe.patch`. It is a patch that removes the `YYYYMMDD_HHMMSS_` timestamp prefix from exported photo file names: `core/naming.go` (`photoPath`) keeps the original file name instead of prefixing it with the UTC capture time, and the tests in `core/naming_test.go` and `core/service_test.go` are updated accordingly. No upstream file is modified directly in this fork; the change is provided as a patch file to apply on top of the original code.
+**Changes compared to the original repository:**
+
+1. `proton-photos-export-desactiver-prefixe.patch` — a patch file (the sources are left untouched by it) that removes the `YYYYMMDD_HHMMSS_` timestamp prefix from exported photo file names: `core/naming.go` (`photoPath`) keeps the original file name instead of prefixing it with the UTC capture time, and the tests in `core/naming_test.go` and `core/service_test.go` are updated accordingly.
+2. Applied directly in `core/ports/out` and `adapters/out/protondrive`: the size shown after a scan is now the sum of the listed items' own sizes instead of the whole volume's `UsedSpace`, which also counts trashed links and old revisions (e.g. 400 GB shown for a 320 GB library). Sizes come from the photos listing when it carries them, otherwise each link is fetched with bounded concurrency, with the volume total kept as a last-resort fallback.
 
 **AI attribution:** the changes in this fork, and this documentation, were made by an AI — **Mistral Vibe**, the coding agent built by **Mistral AI** (https://mistral.ai). (The "AI Disclaimer" at the bottom of this README refers to the original upstream code, not to this fork.)
 

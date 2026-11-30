@@ -144,11 +144,54 @@ func (d *Drive) ListPhotos(ctx context.Context) (jobs []out.Job, usedBytes int64
 	if err != nil {
 		return nil, 0, fmt.Errorf("listing photos: %w", err)
 	}
-	vol, err := d.client.GetVolume(ctx, share.VolumeID)
-	if err != nil {
-		return nil, 0, err
+	jobs = flatten(photos, 0)
+	usedBytes = totalSize(jobs)
+	if usedBytes == 0 {
+		// The listing carried no sizes: resolve them link by link.
+		usedBytes = d.sumLinkSizes(ctx, jobs)
 	}
-	return flatten(photos, 0), vol.UsedSpace, nil
+	if usedBytes == 0 {
+		// Last resort: the volume total, which also counts trashed
+		// links and old revisions.
+		vol, err := d.client.GetVolume(ctx, share.VolumeID)
+		if err != nil {
+			return nil, 0, err
+		}
+		usedBytes = vol.UsedSpace
+	}
+	return jobs, usedBytes, nil
+}
+
+// sumLinkSizes adds up the active files' sizes behind the jobs, with
+// bounded concurrency. Per-link failures are logged and skipped, never
+// fatal: a partial sum still beats the whole-volume figure.
+func (d *Drive) sumLinkSizes(ctx context.Context, jobs []out.Job) int64 {
+	const concurrency = 8
+	sem := make(chan struct{}, concurrency)
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	var total int64
+	for _, j := range jobs {
+		sem <- struct{}{}
+		wg.Add(1)
+		go func(linkID string) {
+			defer wg.Done()
+			defer func() { <-sem }()
+			link, err := d.client.GetLink(ctx, d.share.ShareID, linkID)
+			if err != nil {
+				log.Printf("size of %s: %v", linkID, err)
+				return
+			}
+			if link.State != proton.LinkStateActive || link.Type != proton.LinkTypeFile {
+				return
+			}
+			mu.Lock()
+			total += link.Size
+			mu.Unlock()
+		}(j.LinkID)
+	}
+	wg.Wait()
+	return total
 }
 
 func (d *Drive) Stat(ctx context.Context, linkID string) (meta out.FileMeta, err error) {

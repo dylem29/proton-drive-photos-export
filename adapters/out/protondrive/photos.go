@@ -47,6 +47,7 @@ func (st *authState) get() (uid, acc string) {
 type photo struct {
 	LinkID        string
 	CaptureTime   int64
+	Size          int64 // plaintext size in bytes; 0 when the listing omits it
 	RelatedPhotos []photo
 }
 
@@ -121,13 +122,13 @@ func photosPage(ctx context.Context, st *authState, client *proton.Client, baseU
 func flatten(photos []photo, limit int) []out.Job {
 	var jobs []out.Job
 	for _, p := range photos {
-		jobs = append(jobs, toJob(p.LinkID, p.CaptureTime))
+		jobs = append(jobs, toJob(p.LinkID, p.CaptureTime, p.Size))
 		for _, r := range p.RelatedPhotos {
 			ct := r.CaptureTime
 			if ct == 0 {
 				ct = p.CaptureTime
 			}
-			jobs = append(jobs, toJob(r.LinkID, ct))
+			jobs = append(jobs, toJob(r.LinkID, ct, r.Size))
 		}
 	}
 	if limit > 0 && len(jobs) > limit {
@@ -136,10 +137,19 @@ func flatten(photos []photo, limit int) []out.Job {
 	return jobs
 }
 
+// totalSize sums the jobs' sizes; 0 when none of them carries one.
+func totalSize(jobs []out.Job) int64 {
+	var n int64
+	for _, j := range jobs {
+		n += j.Size
+	}
+	return n
+}
+
 // toJob maps a capture time of 0 to the zero time, marking the capture
 // time unknown.
-func toJob(linkID string, captureTime int64) out.Job {
-	j := out.Job{LinkID: linkID}
+func toJob(linkID string, captureTime int64, size int64) out.Job {
+	j := out.Job{LinkID: linkID, Size: size}
 	if captureTime != 0 {
 		j.Taken = time.Unix(captureTime, 0)
 	}
