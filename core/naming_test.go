@@ -3,7 +3,6 @@ package core
 import (
 	"path/filepath"
 	"testing"
-	"time"
 )
 
 // Given the same link resolved twice in one run
@@ -11,34 +10,31 @@ import (
 // Then it returns the same path, so re-checks stay deterministic
 func TestPhotoPathDeterministic(t *testing.T) {
 	claimed := map[string]string{}
-	ts := time.Unix(1700000000, 0)
-	a := photoPath("out", "IMG_1.jpg", ts, "link1", claimed)
-	b := photoPath("out", "IMG_1.jpg", ts, "link1", claimed)
+	a := photoPath("out", "IMG_1.jpg", "link1", claimed)
+	b := photoPath("out", "IMG_1.jpg", "link1", claimed)
 	if a != b {
 		t.Fatalf("paths differ: %q vs %q", a, b)
 	}
 }
 
-// Given two different links with the same name and timestamp
+// Given two different links with the same original name
 // When photoPath is called for both
 // Then the second gets a distinct path containing its link ID
 func TestPhotoPathCollision(t *testing.T) {
 	claimed := map[string]string{}
-	ts := time.Unix(1700000000, 0)
-	a := photoPath("out", "IMG_1.jpg", ts, "link1xxxx", claimed)
-	b := photoPath("out", "IMG_1.jpg", ts, "link2xxxx", claimed)
+	a := photoPath("out", "IMG_1.jpg", "link1xxxx", claimed)
+	b := photoPath("out", "IMG_1.jpg", "link2xxxx", claimed)
 	if a == b {
 		t.Fatalf("expected distinct paths, both %q", a)
 	}
 }
 
-// Given a capture time expressed in a non-UTC zone
+// Given an original file name
 // When photoPath is called
-// Then the timestamp in the name is in UTC
-func TestPhotoPathUsesUTC(t *testing.T) {
-	ts := time.Date(2023, 11, 15, 5, 13, 20, 0, time.FixedZone("ICT", 7*60*60))
-	got := photoPath("out", "IMG_1.jpg", ts, "link1", map[string]string{})
-	if want := filepath.Join("out", "20231114_221320_IMG_1.jpg"); got != want {
+// Then the path keeps it without a timestamp prefix
+func TestPhotoPathKeepsOriginalName(t *testing.T) {
+	got := photoPath("out", "IMG_1.jpg", "link1", map[string]string{})
+	if want := filepath.Join("out", "IMG_1.jpg"); got != want {
 		t.Fatalf("got %q, want %q", got, want)
 	}
 }

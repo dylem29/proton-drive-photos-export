@@ -13,8 +13,6 @@ import (
 
 var ctx = context.Background()
 
-func stamp(ts time.Time) string { return ts.UTC().Format("20060102_150405") }
-
 // scanned returns a service that has already scanned the fake drive.
 func scanned(t *testing.T, d *memory.Drive, f *memory.Files) *Service {
 	t.Helper()
@@ -172,7 +170,7 @@ func TestScanError(t *testing.T) {
 
 // Given a scanned photo with a capture time
 // When Download runs
-// Then the photo is written under its timestamped name with its content
+// Then the photo is written under its original name with its content
 func TestDownloadWritesFile(t *testing.T) {
 	ts := time.Unix(1700000000, 0)
 	d := &memory.Drive{
@@ -185,7 +183,7 @@ func TestDownloadWritesFile(t *testing.T) {
 	if err := s.Download(ctx, "out"); err != nil {
 		t.Fatal(err)
 	}
-	file, ok := f.Get(filepath.Join("out", stamp(ts)+"_IMG_1.jpg"))
+	file, ok := f.Get(filepath.Join("out", "IMG_1.jpg"))
 	if !ok || string(file.Data) != "data" {
 		t.Fatalf("got (%q, %v), want (data, true)", file.Data, ok)
 	}
@@ -193,7 +191,7 @@ func TestDownloadWritesFile(t *testing.T) {
 
 // Given a photo without a capture time
 // When Download runs
-// Then the file is timestamped with the drive's creation time
+// Then the drive's creation time is used as the modification time
 func TestDownloadFallsBackToCreated(t *testing.T) {
 	created := time.Unix(1600000000, 0)
 	d := &memory.Drive{
@@ -206,8 +204,12 @@ func TestDownloadFallsBackToCreated(t *testing.T) {
 	if err := s.Download(ctx, "out"); err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := f.Get(filepath.Join("out", stamp(created)+"_a.jpg")); !ok {
-		t.Fatal("file not written under creation-time name")
+	file, ok := f.Get(filepath.Join("out", "a.jpg"))
+	if !ok {
+		t.Fatal("file not written under its original name")
+	}
+	if !file.ModTime.Equal(created) {
+		t.Fatalf("got mod time %v, want %v", file.ModTime, created)
 	}
 }
 
@@ -226,7 +228,7 @@ func TestDownloadForwardsModTime(t *testing.T) {
 	if err := s.Download(ctx, "out"); err != nil {
 		t.Fatal(err)
 	}
-	file, _ := f.Get(filepath.Join("out", stamp(ts)+"_a.jpg"))
+	file, _ := f.Get(filepath.Join("out", "a.jpg"))
 	if !file.ModTime.Equal(ts) {
 		t.Fatalf("got mod time %v, want %v", file.ModTime, ts)
 	}
@@ -244,12 +246,12 @@ func TestDownloadSkipsExisting(t *testing.T) {
 	}
 	f := &memory.Files{}
 	old := time.Unix(1, 0)
-	f.Put(filepath.Join("out", stamp(ts)+"_a.jpg"), []byte("old"), old)
+	f.Put(filepath.Join("out", "a.jpg"), []byte("old"), old)
 	s := scanned(t, d, f)
 	if err := s.Download(ctx, "out"); err != nil {
 		t.Fatal(err)
 	}
-	file, _ := f.Get(filepath.Join("out", stamp(ts)+"_a.jpg"))
+	file, _ := f.Get(filepath.Join("out", "a.jpg"))
 	if string(file.Data) != "old" {
 		t.Fatalf("existing file was rewritten to %q", file.Data)
 	}
@@ -273,7 +275,7 @@ func TestDownloadSkipsInactive(t *testing.T) {
 	}
 }
 
-// Given two different photos with the same name and timestamp
+// Given two different photos with the same original name
 // When Download runs
 // Then both are written, the second under a disambiguated name
 func TestDownloadCollision(t *testing.T) {

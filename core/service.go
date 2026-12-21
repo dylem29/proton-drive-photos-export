@@ -139,7 +139,7 @@ func (s *Service) downloadOne(ctx context.Context, dir string, j out.Job, r *run
 		ts = meta.Created
 	}
 	r.mu.Lock()
-	path := photoPath(dir, meta.Name, ts, j.LinkID, r.claimed)
+	path := photoPath(dir, meta.Name, j.LinkID, r.claimed)
 	r.mu.Unlock()
 	if s.files.Exists(path) {
 		return true, nil
