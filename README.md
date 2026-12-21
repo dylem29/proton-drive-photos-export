@@ -1,5 +1,7 @@
 # Photos Export for Proton Drive
 
+**Fork version:** `v0.2.2` (build `21`), based on upstream `v0.2.1`.
+
 Simple open source tool to download all your photos from Proton Drive to a local folder.
 
 This is not an official Proton product, and is not affiliated with Proton.
@@ -17,9 +19,11 @@ As of writing, the only official way to download all your photos from Proton Dri
 - Files keep their original name. Name collisions are disambiguated with a short link ID.
 - Supports TOTP Two Factor Authentication (2FA).
 
+Upgrading from upstream `v0.2.1`: files exported with the old timestamp prefix are not recognised as already downloaded. Start in an empty folder to avoid duplicates.
+
 ## Install
 
-Downloads are on the [releases page](https://github.com/tom-barone/proton-drive-photos-export/releases).
+Downloads for this fork are on the [fork releases page](https://github.com/dylem29/proton-drive-photos-export/releases).
 
 The macOS / Windows binaries aren't signed, so you may need to bypass some security settings to run them.
 
@@ -29,4 +33,4 @@ You are authenticated with Proton via the official [Proton API](https://github.c
 
 ## AI Disclaimer
 
-I used Fable 5 to help write this. Do with that information what you will.
+The upstream author states that Fable 5 helped write the original code. This fork's modifications were made with Mistral Vibe.

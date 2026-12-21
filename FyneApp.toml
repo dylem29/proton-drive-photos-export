@@ -2,5 +2,5 @@
 Icon = "Icon.png"
 Name = "Photos Export for Proton Drive"
 ID = "net.tombarone.protonphotosexport"
-Version = "0.1.0"
-Build = 20
+Version = "0.2.2"
+Build = 21
